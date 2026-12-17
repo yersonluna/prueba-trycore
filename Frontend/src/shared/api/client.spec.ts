@@ -1,4 +1,5 @@
-import { ApiError, apiRequest, projectApi } from './client';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { apiRequest, projectApi } from './client';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -14,7 +15,7 @@ afterEach(() => {
 describe('apiRequest', () => {
   it('sends JSON requests with default and caller-provided headers', async () => {
     const fetch = jest
-      .spyOn(global, 'fetch')
+      .spyOn(globalThis, 'fetch')
       .mockResolvedValue(jsonResponse({ projectId: 'project-1' }));
 
     await apiRequest('/api/v1/projects', {
@@ -38,7 +39,7 @@ describe('apiRequest', () => {
 
   it('returns undefined for successful no-content responses', async () => {
     const fetch = jest
-      .spyOn(global, 'fetch')
+      .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(null, { status: 204 }));
 
     await expect(
@@ -55,7 +56,9 @@ describe('apiRequest', () => {
       detail: 'No se encontró el proyecto',
       instance: '/api/v1/projects/missing',
     };
-    jest.spyOn(global, 'fetch').mockResolvedValue(jsonResponse(problem, 404));
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonResponse(problem, 404));
 
     await expect(apiRequest('/api/v1/projects/missing')).rejects.toMatchObject({
       name: 'ApiError',
@@ -66,10 +69,10 @@ describe('apiRequest', () => {
   });
 
   it('converts network failures into a retryable API error', async () => {
-    jest.spyOn(global, 'fetch').mockRejectedValue(new Error('offline'));
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
 
     await expect(apiRequest('/api/v1/projects')).rejects.toEqual(
-      expect.objectContaining<ApiError>({
+      expect.objectContaining({
         name: 'ApiError',
         message:
           'No fue posible conectarse al servidor. Verifica tu conexión e inténtalo de nuevo.',
@@ -82,7 +85,7 @@ describe('apiRequest', () => {
 describe('projectApi', () => {
   it('URL-encodes identifiers when requesting a project', async () => {
     const fetch = jest
-      .spyOn(global, 'fetch')
+      .spyOn(globalThis, 'fetch')
       .mockResolvedValue(jsonResponse({ projectId: 'project/a b' }));
 
     await projectApi.get('project/a b');
