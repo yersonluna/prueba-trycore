@@ -1,0 +1,17 @@
+export const colors = {
+  ink: '#15263D',
+  muted: '#64748B',
+  canvas: '#F3F6FA',
+  surface: '#FFFFFF',
+  line: '#DDE5EF',
+  brand: '#1C4E80',
+  brandDark: '#153B61',
+  brandSoft: '#E8F0F8',
+  good: '#16794A',
+  goodSoft: '#E3F4EA',
+  bad: '#B42318',
+  badSoft: '#FEECEB',
+  neutral: '#596579',
+  neutralSoft: '#EEF1F5',
+  focus: '#1967D2',
+};

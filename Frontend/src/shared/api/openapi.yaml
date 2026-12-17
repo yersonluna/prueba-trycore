@@ -1,0 +1,310 @@
+openapi: 3.0.3
+info:
+  title: Trycore EVM API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/v1/projects:
+    get:
+      operationId: listProjects
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Projects page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectPage'
+    post:
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInput' }
+      responses:
+        '201':
+          description: Created project
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /api/v1/projects/{projectId}:
+    parameters:
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getProject
+      responses:
+        '200':
+          description: Project
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: updateProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInput' }
+      responses:
+        '200':
+          description: Updated project
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: deleteProject
+      responses:
+        '204': { description: Project deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/projects/{projectId}/activities:
+    parameters:
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string }
+    get:
+      operationId: listActivities
+      responses:
+        '200':
+          description: Activities
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Activity' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createActivity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActivityInput' }
+      responses:
+        '201':
+          description: Created activity
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Activity' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/projects/{projectId}/activities/{activityId}:
+    parameters:
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string }
+      - in: path
+        name: activityId
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getActivity
+      responses:
+        '200':
+          description: Activity
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Activity' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      operationId: updateActivity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActivityInput' }
+      responses:
+        '200':
+          description: Updated activity
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Activity' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: deleteActivity
+      responses:
+        '204': { description: Activity deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/projects/{projectId}/evm:
+    parameters:
+      - in: path
+        name: projectId
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getProjectEvm
+      responses:
+        '200':
+          description: Project EVM result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectEvm' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /health:
+    get:
+      operationId: health
+      responses:
+        '200':
+          description: Services are ready
+components:
+  responses:
+    Problem:
+      description: RFC 9457 problem details
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+  schemas:
+    ProjectInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 150 }
+        description: { type: string, maxLength: 500 }
+        cutDate: { type: string, format: date-time, nullable: true }
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/ProjectInput'
+        - type: object
+          required: [projectId, createdAt, updatedAt]
+          properties:
+            projectId: { type: string }
+            cutDate: { type: string, format: date-time, nullable: true }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    ProjectPage:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Project' }
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+    ActivityInput:
+      type: object
+      required:
+        [
+          name,
+          budgetAtCompletion,
+          plannedPercentage,
+          completedPercentage,
+          actualCost,
+        ]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        budgetAtCompletion: { type: number, minimum: 0 }
+        plannedPercentage: { type: number, minimum: 0, maximum: 100 }
+        completedPercentage: { type: number, minimum: 0, maximum: 100 }
+        actualCost: { type: number, minimum: 0 }
+    Activity:
+      allOf:
+        - $ref: '#/components/schemas/ActivityInput'
+        - type: object
+          required: [activityId, projectId, bac, ac, createdAt, updatedAt]
+          properties:
+            activityId: { type: string }
+            projectId: { type: string }
+            bac: { type: number }
+            ac: { type: number }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    Interpretation:
+      type: object
+      required: [category, text]
+      properties:
+        category: { type: string }
+        text: { type: string }
+    EvmValues:
+      type: object
+      required:
+        [
+          bac,
+          pv,
+          ev,
+          ac,
+          cv,
+          sv,
+          cpi,
+          spi,
+          eac,
+          vac,
+          cpiInterpretation,
+          spiInterpretation,
+        ]
+      properties:
+        bac: { type: number }
+        pv: { type: number, nullable: true }
+        ev: { type: number, nullable: true }
+        ac: { type: number, nullable: true }
+        cv: { type: number, nullable: true }
+        sv: { type: number, nullable: true }
+        cpi: { type: number, nullable: true }
+        spi: { type: number, nullable: true }
+        eac: { type: number, nullable: true }
+        vac: { type: number, nullable: true }
+        cpiInterpretation:
+          {
+            allOf: [{ $ref: '#/components/schemas/Interpretation' }],
+            nullable: true,
+          }
+        spiInterpretation: { $ref: '#/components/schemas/Interpretation' }
+    ActivityEvm:
+      allOf:
+        - $ref: '#/components/schemas/EvmValues'
+        - type: object
+          required: [activityId, name]
+          properties:
+            activityId: { type: string }
+            name: { type: string }
+    ConsolidatedEvm:
+      allOf:
+        - $ref: '#/components/schemas/EvmValues'
+        - type: object
+          required: [status]
+          properties:
+            status: { type: string, enum: [SALUDABLE, EN_RIESGO, SIN_DATOS] }
+    ProjectEvm:
+      type: object
+      required: [projectId, projectName, cutDate, consolidated, activities]
+      properties:
+        projectId: { type: string }
+        projectName: { type: string }
+        cutDate: { type: string, format: date-time, nullable: true }
+        consolidated: { $ref: '#/components/schemas/ConsolidatedEvm' }
+        activities:
+          type: array
+          items: { $ref: '#/components/schemas/ActivityEvm' }
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail, instance]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
