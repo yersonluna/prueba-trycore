@@ -1,42 +1,72 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiInternalServerErrorResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 
 import { EvmCalculator } from './domain/evm.calculator';
-import { EvmActivityInput } from './domain/evm.types';
-
-interface CalculateRequest {
-  projectId: string;
-  projectName: string;
-  cutDate?: string;
-  activities: EvmActivityInput[];
-}
+import {
+  BadRequestResponseDto,
+  CalculateEvmRequestDto,
+  CalculateEvmResponseDto,
+  HealthResponseDto,
+  InternalServerErrorResponseDto,
+} from './evm.dto';
 
 @ApiTags('EVM')
 @Controller('evm')
 export class EvmController {
-  private readonly calculator = new EvmCalculator();
+  constructor(private readonly calculator: EvmCalculator) {}
 
   @Get('health')
-  health() {
+  @ApiOperation({ summary: 'Comprueba la disponibilidad del servicio EVM' })
+  @ApiOkResponse({
+    description: 'Servicio disponible',
+    type: HealthResponseDto,
+  })
+  @ApiInternalServerErrorResponse({
+    description: 'Error interno al comprobar la disponibilidad',
+    type: InternalServerErrorResponseDto,
+  })
+  health(): HealthResponseDto {
     return { status: 'ok' };
   }
 
   @Post('calculate')
-  @ApiOperation({ summary: 'Calcula los indicadores EVM consolidados y por actividad' })
-  @ApiOkResponse({ description: 'Resultado EVM calculado' })
-  calculate(@Body() request: CalculateRequest) {
-    const consolidated = this.calculator.calculateConsolidated(request.activities);
-    const hasBac = consolidated.bac > 0;
-    const status = request.activities.length === 0
-      ? 'SIN_DATOS'
-      : !hasBac
-        ? 'SIN_DATOS'
-        : consolidated.cpi !== null &&
-            consolidated.spi !== null &&
-            consolidated.cpi >= 1 &&
-            consolidated.spi >= 1
-          ? 'SALUDABLE'
-          : 'EN_RIESGO';
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Calcula los indicadores EVM consolidados y por actividad',
+  })
+  @ApiOkResponse({
+    description: 'Resultado EVM calculado',
+    type: CalculateEvmResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'El cuerpo de la solicitud no cumple el contrato',
+    type: BadRequestResponseDto,
+  })
+  @ApiInternalServerErrorResponse({
+    description: 'Error interno al calcular los indicadores EVM',
+    type: InternalServerErrorResponseDto,
+  })
+  calculate(@Body() request: CalculateEvmRequestDto): CalculateEvmResponseDto {
+    const consolidated = this.calculator.calculateConsolidated(
+      request.activities,
+    );
+    const status = this.calculator.calculateProjectStatus(
+      consolidated,
+      request.activities.length,
+    );
 
     return {
       projectId: request.projectId,

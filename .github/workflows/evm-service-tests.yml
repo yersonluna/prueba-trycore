@@ -1,0 +1,33 @@
+name: EVM service checks
+
+on:
+  pull_request:
+    paths:
+      - 'Backend/evm-service/**'
+      - '.github/workflows/evm-service-tests.yml'
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'Backend/evm-service/**'
+      - '.github/workflows/evm-service-tests.yml'
+
+jobs:
+  evm-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/evm-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Backend/evm-service/package-lock.json
+      - run: npm ci
+      - run: npm test -- --coverage --runInBand
+      - run: npm run test:e2e -- --runInBand
+      - run: npm run build
+      - run: npx eslint "{src,test}/**/*.ts"
