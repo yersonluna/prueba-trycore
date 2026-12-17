@@ -1,0 +1,60 @@
+services:
+  mongo:
+    image: mongo:7
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  mongo-init:
+    image: mongo:7
+    depends_on:
+      - mongo
+    restart: "on-failure"
+    entrypoint: >
+      bash -c "until mongosh 'mongodb://mongo:27017/admin' --quiet --eval 'quit(db.runCommand({ ping: 1 }).ok ? 0 : 2)' ; do sleep 2; done;
+      mongosh 'mongodb://mongo:27017/admin' --quiet --eval 'try { rs.status().ok } catch (e) { rs.initiate({_id:\"rs0\",members:[{_id:0,host:\"mongo:27017\"}]}) }'"
+
+  projects-service:
+    build: ./Backend/projects-service
+    environment:
+      PORT: 3001
+      MONGODB_URI: mongodb://mongo:27017/projects_db?replicaSet=rs0
+    ports:
+      - "3001:3001"
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+
+  evm-service:
+    build: ./Backend/evm-service
+    environment:
+      PORT: 3002
+    ports:
+      - "3002:3002"
+
+  api-gateway:
+    build: ./Backend/api-gateway
+    environment:
+      PORT: 3000
+      PROJECTS_SERVICE_URL: http://projects-service:3001
+      EVM_SERVICE_URL: http://evm-service:3002
+    ports:
+      - "3000:3000"
+    depends_on:
+      - projects-service
+      - evm-service
+
+  frontend:
+    build:
+      context: ./Frontend
+      args:
+        EXPO_PUBLIC_API_URL: http://localhost:3000
+    ports:
+      - "8080:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  mongo-data:
